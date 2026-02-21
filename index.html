@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEET Quiz Website</title>
+<style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f7f7f7;}
+    header { background:#4CAF50; color:#fff; padding:15px; text-align:center; font-size:24px; }
+    .container { max-width:800px; margin:20px auto; background:#fff; padding:20px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.2);}
+    .hidden { display:none; }
+    button { background:#4CAF50; color:#fff; padding:10px 20px; border:none; border-radius:5px; cursor:pointer; margin-top:10px; }
+    button:hover { background:#45a049; }
+    .question { margin:15px 0; padding:10px; border:1px solid #ddd; border-radius:5px; }
+    .options label { display:block; margin:5px 0; cursor:pointer;}
+    .result { font-size:20px; margin-top:20px; }
+    .hint { color:#d9534f; font-size:14px; margin-top:5px; }
+    .solution { background:#e9f5e9; padding:10px; margin-top:10px; border-radius:5px; }
+    input[type="text"],input[type="password"],select{padding:8px;width:100%;margin:8px 0;border:1px solid #ccc;border-radius:4px;}
+</style>
+</head>
+<body>
+
+<header>NEET Quiz Website</header>
+
+<div class="container" id="login-page">
+  <h2>Student Login</h2>
+  <input type="text" id="username" placeholder="Enter Username">
+  <input type="password" id="password" placeholder="Enter Password">
+  <button onclick="login()">Login</button>
+</div>
+
+<div class="container hidden" id="subject-page">
+  <h2>Which subject are you interested in?</h2>
+  <select id="subject">
+    <option value="">--Select Subject--</option>
+    <option value="phy">Physics</option>
+    <option value="chem">Chemistry</option>
+    <option value="bot">Biology (Botany)</option>
+    <option value="zoo">Biology (Zoology)</option>
+    <option value="mix">Mixup Quiz</option>
+  </select>
+  <h3>Choose Language</h3>
+  <select id="language">
+    <option value="">--Select Language--</option>
+    <option value="eng">English</option>
+    <option value="hin">Hindi</option>
+  </select>
+  <button onclick="startQuiz()">Start Quiz</button>
+</div>
+
+<div class="container hidden" id="quiz-page">
+  <h2>Quiz</h2>
+  <div id="quiz-container"></div>
+  <button onclick="submitQuiz()">Submit Quiz</button>
+</div>
+
+<div class="container hidden" id="result-page">
+  <h2>Result</h2>
+  <div id="score"></div>
+  <div id="hints"></div>
+  <div id="solutions"></div>
+  <button onclick="restart()">Restart</button>
+</div>
+
+<script>
+// --- Question bank ---
+const questionsBank = {
+  phy: [
+    { q_eng:"What is SI unit of Force?", q_hin:"बल की SI इकाई क्या है?", options:["Newton","Joule","Pascal","Watt"], answer:0, hint:"Think F = ma", solution:"SI unit of Force is Newton (N)." },
+    { q_eng:"Speed of light is?", q_hin:"प्रकाश की गति क्या है?", options:["3x10^8 m/s","3x10^6 m/s","5x10^8 m/s","None"], answer:0, hint:"It's constant c", solution:"c = 3×10⁸ m/s" },
+    { q_eng:"Who discovered X-ray?", q_hin:"एक्स-रे की खोज किसने की?", options:["Roentgen","Newton","Einstein","Raman"], answer:0, hint:"German physicist, 1895", solution:"Wilhelm Roentgen discovered X-rays." },
+    { q_eng:"Unit of Power?", q_hin:"शक्ति की इकाई क्या है?", options:["Watt","Newton","Joule","Tesla"], answer:0, hint:"Work per second", solution:"Power is measured in Watts." },
+    { q_eng:"Which is vector?", q_hin:"निम्न में से कौन सदिश है?", options:["Velocity","Speed","Temperature","Mass"], answer:0, hint:"Direction matters", solution:"Velocity is a vector quantity." }
+  ],
+  chem: [
+    { q_eng:"Atomic number of Oxygen?", q_hin:"ऑक्सीजन की परमाणु संख्या?", options:["8","16","10","6"], answer:0, hint:"Second period gas", solution:"Oxygen has atomic number 8." },
+    { q_eng:"pH of neutral water?", q_hin:"शुद्ध पानी का pH?", options:["7","0","14","5"], answer:0, hint:"Middle of scale", solution:"Neutral water has pH = 7." },
+    { q_eng:"Gas in soft drinks?", q_hin:"सॉफ्ट ड्रिंक में कौन सी गैस होती है?", options:["CO2","O2","N2","H2"], answer:0, hint:"Makes fizz", solution:"Soft drinks contain carbon dioxide." },
+    { q_eng:"Symbol of Sodium?", q_hin:"सोडियम का चिन्ह?", options:["Na","So","S","Sm"], answer:0, hint:"Latin: Natrium", solution:"Sodium symbol is Na." },
+    { q_eng:"Strong acid?", q_hin:"कौन मजबूत अम्ल है?", options:["HCl","CH3COOH","H2CO3","NH3"], answer:0, hint:"Used in lab", solution:"HCl is a strong acid." }
+  ],
+  bot: [
+    { q_eng:"Green pigment in plants?", q_hin:"पौधों में हरा वर्णक?", options:["Chlorophyll","Carotene","Xanthophyll","Anthocyanin"], answer:0, hint:"Used in photosynthesis", solution:"Chlorophyll gives green color." },
+    { q_eng:"Plant stores food as?", q_hin:"पौधे भोजन कैसे संग्रहीत करते हैं?", options:["Starch","Glycogen","Protein","Fat"], answer:0, hint:"Common carbohydrate", solution:"Plants store food as starch." },
+    { q_eng:"Process in stomata?", q_hin:"रंध्रों में कौन सी क्रिया?", options:["Transpiration","Respiration","Absorption","Photosynthesis"], answer:0, hint:"Water loss", solution:"Stomata regulate transpiration." },
+    { q_eng:"Plants absorb water by?", q_hin:"पौधे पानी कैसे लेते हैं?", options:["Roots","Leaves","Stem","Flowers"], answer:0, hint:"Underground organ", solution:"Plants absorb water via roots." },
+    { q_eng:"Seed of dicot?", q_hin:"द्विबीजपत्री बीज?", options:["Gram","Wheat","Rice","Maize"], answer:0, hint:"Legume type", solution:"Gram is a dicot seed." }
+  ],
+  zoo: [
+    { q_eng:"Basic unit of life?", q_hin:"जीवन की मूल इकाई?", options:["Cell","Tissue","Organ","Organism"], answer:0, hint:"Microscopic unit", solution:"Cell is basic unit of life." },
+    { q_eng:"Blood pump organ?", q_hin:"रक्त पंप करने वाला अंग?", options:["Heart","Lungs","Kidney","Liver"], answer:0, hint:"Beats continuously", solution:"Heart pumps blood." },
+    { q_eng:"Largest organ in body?", q_hin:"शरीर का सबसे बड़ा अंग?", options:["Skin","Liver","Brain","Lungs"], answer:0, hint:"Outside covering", solution:"Skin is the largest organ." },
+    { q_eng:"Site of protein synthesis?", q_hin:"प्रोटीन संश्लेषण कहाँ?", options:["Ribosome","Nucleus","Golgi","Mitochondria"], answer:0, hint:"Cell factory", solution:"Proteins are synthesized in ribosomes." },
+    { q_eng:"Vertebrates have?", q_hin:"कशेरुकी में क्या होता है?", options:["Backbone","Gills","No heart","No bone"], answer:0, hint:"Spinal cord protected", solution:"Vertebrates have backbone." }
+  ]
+};
+
+let currentQuiz = [];
+let selectedAnswers = [];
+let selectedLang = "eng";
+
+function login(){
+  const user = document.getElementById('username').value;
+  const pass = document.getElementById('password').value;
+  if(user && pass){
+    document.getElementById('login-page').classList.add('hidden');
+    document.getElementById('subject-page').classList.remove('hidden');
+  }else{
+    alert("Enter username and password!");
+  }
+}
+
+function startQuiz(){
+  const subj = document.getElementById('subject').value;
+  selectedLang = document.getElementById('language').value;
+  if(!subj || !selectedLang){
+    alert("Please select subject and language!");
+    return;
+  }
+  if(subj=="mix"){
+    currentQuiz = [].concat(questionsBank.phy, questionsBank.chem, questionsBank.bot, questionsBank.zoo)
+      .sort(()=>0.5-Math.random()).slice(0,5);
+  }else{
+    currentQuiz = questionsBank[subj];
+  }
+  selectedAnswers = Array(currentQuiz.length).fill(null);
+  document.getElementById('subject-page').classList.add('hidden');
+  document.getElementById('quiz-page').classList.remove('hidden');
+  loadQuiz();
+}
+
+function loadQuiz(){
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = '';
+  currentQuiz.forEach((q,i)=>{
+    const questionText = selectedLang=="eng" ? q.q_eng : q.q_hin;
+    let div = document.createElement('div');
+    div.className="question";
+    div.innerHTML = `<p><b>Q${i+1}: ${questionText}</b></p>`;
+    q.options.forEach((opt,optIndex)=>{
+      div.innerHTML += `
+        <label>
+          <input type="radio" name="q${i}" value="${optIndex}" onchange="selectAns(${i},${optIndex})">
+          ${opt}
+        </label>`;
+    });
+    container.appendChild(div);
+  });
+}
+
+function selectAns(qIndex, optIndex){
+  selectedAnswers[qIndex]=optIndex;
+}
+
+function submitQuiz(){
+  let score=0;
+  let wrongIndex=[];
+  currentQuiz.forEach((q,i)=>{
+    if(selectedAnswers[i]===q.answer){ score++; }
+    else{ wrongIndex.push(i); }
+  });
+  document.getElementById('quiz-page').classList.add('hidden');
+  document.getElementById('result-page').classList.remove('hidden');
+  document.getElementById('score').innerHTML=`Your Score: ${score}/${currentQuiz.length}`;
+  
+  let hintsHTML = '';
+  let solutionsHTML = '';
+  wrongIndex.forEach(i=>{
+    hintsHTML += `<p class='hint'>Q${i+1} Hint: ${currentQuiz[i].hint}</p>`;
+  });
+  currentQuiz.forEach((q,i)=>{
+    solutionsHTML += `<div class="solution"><b>Q${i+1}:</b> ${selectedLang=="eng"?q.q_eng:q.q_hin}<br>
+    Correct Answer: ${q.options[q.answer]}<br>
+    Solution: ${q.solution}</div>`;
+  });
+  document.getElementById('hints').innerHTML = hintsHTML || "<p>No hints needed. Great job!</p>";
+  document.getElementById('solutions').innerHTML = solutionsHTML;
+}
+
+function restart(){
+  document.getElementById('result-page').classList.add('hidden');
+  document.getElementById('subject-page').classList.remove('hidden');
+}
+</script>
+</body>
+</html>
